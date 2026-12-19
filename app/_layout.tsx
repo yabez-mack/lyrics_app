@@ -1,45 +1,43 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import "react-native-reanimated";
+import { useMemo, useState } from "react";
 
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { SnowOverlay } from "@/components/SnowOverlay";
+import { buildNavigationTheme } from "@/constants/navigationTheme";
+import { useAppTheme } from "@/hooks/useAppTheme";
+import { AuthProvider } from "@/lib/auth";
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
+// Keep the native splash up until the animated splash has taken over.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const theme = useAppTheme();
+  const navTheme = useMemo(() => buildNavigationTheme(theme, theme.scheme), [theme]);
+  const [showSplash, setShowSplash] = useState(true);
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
-
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
 
   if (!loaded) {
     return null;
   }
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <AuthProvider>
+    <ThemeProvider value={navTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
-        <Stack.Screen name="edit_song" />
-        <Stack.Screen name="single_song" />
+        <Stack.Screen name="edit_song" options={{ title: "Edit Song" }} />
+        <Stack.Screen name="single_song" options={{ title: "Song" }} />
       </Stack>
       <StatusBar style="auto" />
+      {theme.themeId === "christmas" && <SnowOverlay dark={theme.scheme === "dark"} />}
+      {showSplash && <AnimatedSplash onFinish={() => setShowSplash(false)} />}
     </ThemeProvider>
+    </AuthProvider>
   );
 }

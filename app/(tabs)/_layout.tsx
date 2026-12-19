@@ -1,39 +1,60 @@
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { HapticTab } from "@/components/HapticTab";
-import { IconSymbol } from "@/components/ui/IconSymbol";
-import TabBarBackground from "@/components/ui/TabBarBackground";
-import { Colors } from "@/constants/Colors";
-import { useColorScheme } from "@/hooks/useColorScheme";
+import { useAppTheme } from "@/hooks/useAppTheme";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
+/** Tab icon with a soft pill behind it when its tab is the active one. */
+function TabIcon({
+  name,
+  color,
+  focused,
+  tint,
+}: {
+  name: React.ComponentProps<typeof MaterialIcons>["name"];
+  color: string;
+  focused: boolean;
+  tint: string;
+}) {
+  return (
+    <View style={[styles.pill, focused && { backgroundColor: tint + "26" }]}>
+      <MaterialIcons name={name} size={26} color={color} />
+    </View>
+  );
+}
+
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  var showme = true;
+  const theme = useAppTheme();
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
+        tabBarActiveTintColor: theme.tint,
+        // A clearly lighter grey for inactive tabs in light mode so the active one stands out.
+        tabBarInactiveTintColor: theme.scheme === "light" ? "#9AA5AE" : theme.tabIconDefault,
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+        tabBarStyle: {
+          backgroundColor: theme.card,
+          borderTopColor: theme.border,
+        },
         headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: "absolute",
-          },
-          default: {},
-        }),
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="house.fill" color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="home" color={color as string} focused={focused} tint={theme.tint} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="library"
+        options={{
+          title: "Library",
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="bookmark" color={color as string} focused={focused} tint={theme.tint} />
           ),
         }}
       />
@@ -41,24 +62,22 @@ export default function TabLayout() {
         name="explore"
         options={{
           title: "Admin",
-          tabBarIcon: ({ color }) => (
-            // <IconSymbol size={28} name="house.fill" color={color} />
-            <MaterialIcons
-              name="admin-panel-settings"
-              size={28}
-              color={color}
-            />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="admin-panel-settings" color={color as string} focused={focused} tint={theme.tint} />
           ),
         }}
       />
 
-      {/* <Tabs.Screen
-        name="explores"
-        options={{
-          title: 'Search',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      /> */}
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  pill: {
+    width: 56,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

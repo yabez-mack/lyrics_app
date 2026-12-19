@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Lyrics",
+    "name": "Christian Lyrics",
     "slug": "Lyrics",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,9 +9,8 @@
       "android"
     ],
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "christianlyrics",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.MackSong"
@@ -19,14 +18,9 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FCFCF7"
       },
       "package": "com.anonymous.MackSong"
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -36,9 +30,10 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#FCFCF7"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,12 +1,14 @@
-// Colours
+// Legacy colour names used by older screens, mapped onto the Christian Lyrics palette.
+import { Palette } from "../constants/Colors";
+
 const colours = {
-  primaryBlack: "#101010",
-  secondaryBlack: "#1D1D1D",
-  tertiaryBlack: "#141414",
-  highlightBlack: "#0B0B0B",
-  primaryWhite: "#fff",
-  primaryTeal: "#07CCBA",
-  primaryGrey: "#AAAAAA",
-  secondaryGrey: "#3E3E3E",
+  primaryBlack: Palette.navyDeep,
+  secondaryBlack: Palette.navy,
+  tertiaryBlack: Palette.navy,
+  highlightBlack: Palette.navyDeep,
+  primaryWhite: Palette.white,
+  primaryGreen: Palette.green,
+  primaryGrey: Palette.mist,
+  secondaryGrey: Palette.slate,
 };
 export default colours;
