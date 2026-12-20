@@ -1,7 +1,14 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -35,7 +42,11 @@ import {
 
 // "Agape Song", "Agape songs" and "Agape Songs" are the same album: compare them in one normal form.
 const norm = (value: any) =>
-  String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/s$/, "");
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/s$/, "");
 
 /** One entry per distinct value (spelling variants merged), using the most common spelling. */
 function optionsFor(list: any[], key: string): string[] {
@@ -49,7 +60,10 @@ function optionsFor(list: any[], key: string): string[] {
     groups.set(k, spellings);
   }
   return Array.from(groups.values())
-    .map((spellings) => Array.from(spellings.entries()).sort((a, b) => b[1] - a[1])[0][0])
+    .map(
+      (spellings) =>
+        Array.from(spellings.entries()).sort((a, b) => b[1] - a[1])[0][0],
+    )
     .sort((x, y) => x.localeCompare(y));
 }
 
@@ -107,7 +121,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       sync();
-    }, [sync])
+    }, [sync]),
   );
 
   const refresh = () => {
@@ -125,37 +139,47 @@ export default function HomeScreen() {
       await AsyncStorage.setItem("song", JSON.stringify(item));
       router.push(path);
     },
-    [router]
+    [router],
   );
   const onOpen = useCallback((item: any) => open(item, "/single_song"), [open]);
   const onEdit = useCallback((item: any) => open(item, "/edit_song"), [open]);
 
-  const onDelete = useCallback((item: any) => {
-    Alert.alert(
-      `Delete ${item.name}`,
-      "Cannot be Recovered",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "OK",
-          onPress: () => {
-            postJson("delete_song", { token, id: item.id })
-              .then((data) => {
-                if (data.status === "success") {
-                  setLoading(true);
-                  sync(true);
-                  Alert.alert("Deleted Successfully");
-                } else {
-                  Alert.alert(data.message);
-                }
-              })
-              .catch((e) => Alert.alert(...describeError(e, "Turn on your internet to delete songs.")));
+  const onDelete = useCallback(
+    (item: any) => {
+      Alert.alert(
+        `Delete ${item.name}`,
+        "Cannot be Recovered",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "OK",
+            onPress: () => {
+              postJson("delete_song", { token, id: item.id })
+                .then((data) => {
+                  if (data.status === "success") {
+                    setLoading(true);
+                    sync(true);
+                    Alert.alert("Deleted Successfully");
+                  } else {
+                    Alert.alert(data.message);
+                  }
+                })
+                .catch((e) =>
+                  Alert.alert(
+                    ...describeError(
+                      e,
+                      "Turn on your internet to delete songs.",
+                    ),
+                  ),
+                );
+            },
           },
-        },
-      ],
-      { cancelable: false }
-    );
-  }, [sync, token]);
+        ],
+        { cancelable: false },
+      );
+    },
+    [sync, token],
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: any }) => (
@@ -170,7 +194,7 @@ export default function HomeScreen() {
         onDelete={onDelete}
       />
     ),
-    [theme, canEdit, favorites, toggleFavorite, onOpen, onEdit, onDelete]
+    [theme, canEdit, favorites, toggleFavorite, onOpen, onEdit, onDelete],
   );
 
   const artists = useMemo(() => optionsFor(defaults, "artist"), [defaults]);
@@ -184,12 +208,14 @@ export default function HomeScreen() {
         name: String(item.name ?? "").toLowerCase(),
         hay: `${item.name ?? ""}\n${item.artist ?? ""}\n${String(item.song ?? "").replace(/\\n/g, " ")}`.toLowerCase(),
       })),
-    [defaults]
+    [defaults],
   );
 
   // Search (name, song number, lyrics), artist and album all narrow one list.
+  // Typing stays smooth: the list catches up a moment after the keys.
+  const deferredQuery = useDeferredValue(query);
   const posts = useMemo(() => {
-    const text = query.trim().toLowerCase();
+    const text = deferredQuery.trim().toLowerCase();
     const numeric = /^\d+$/.test(text);
     const artistKey = artist ? norm(artist) : null;
     const albumKey = album ? norm(album) : null;
@@ -197,17 +223,24 @@ export default function HomeScreen() {
       if (artistKey && norm(item.artist) !== artistKey) return false;
       if (albumKey && norm(item.album) !== albumKey) return false;
       if (!text) return true;
-      if (numeric) return String(item.serial_no).trim().startsWith(text) || name.includes(text);
+      if (numeric)
+        return (
+          String(item.serial_no).trim().startsWith(text) || name.includes(text)
+        );
       return hay.includes(text);
     });
     if (text) {
       // exact song number first, then name matches, then lyrics-only matches
       const rank = (r: (typeof rows)[number]) =>
-        String(r.item.serial_no).trim() === text ? 0 : r.name.includes(text) ? 1 : 2;
+        String(r.item.serial_no).trim() === text
+          ? 0
+          : r.name.includes(text)
+            ? 1
+            : 2;
       rows.sort((a, b) => rank(a) - rank(b));
     }
     return rows.map((r) => r.item);
-  }, [searchIndex, query, artist, album]);
+  }, [searchIndex, deferredQuery, artist, album]);
 
   // The song page uses this list for its previous / next buttons (set when a song is opened).
   useEffect(() => {
@@ -218,7 +251,12 @@ export default function HomeScreen() {
   const empty = !loading && defaults.length === 0;
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.safe_area, paddingTop: insets.top + 8 }]}>
+    <View
+      style={[
+        styles.screen,
+        { backgroundColor: theme.safe_area, paddingTop: insets.top + 8 },
+      ]}
+    >
       {/* Brand header */}
       <View style={styles.brandRow}>
         <View style={styles.logo}>
@@ -233,7 +271,9 @@ export default function HomeScreen() {
           {theme.themeId === "christmas" && <SantaHat size={52} />}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.brand, { color: theme.text }]}>Christian Lyrics</Text>
+          <Text style={[styles.brand, { color: theme.text }]}>
+            Christian Lyrics
+          </Text>
           <Text style={[styles.tagline, { color: theme.secondary_text }]}>
             {theme.tagline} {theme.themeId === "christmas" ? theme.emoji : ""}
           </Text>
@@ -247,7 +287,11 @@ export default function HomeScreen() {
               accessibilityLabel="Refresh songs"
               style={({ pressed }) => [
                 styles.refreshButton,
-                { backgroundColor: theme.search_box, borderColor: theme.border, opacity: pressed ? 0.7 : 1 },
+                {
+                  backgroundColor: theme.search_box,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.7 : 1,
+                },
               ]}
             >
               {loading ? (
@@ -261,7 +305,12 @@ export default function HomeScreen() {
       </View>
 
       {/* Search */}
-      <View style={[styles.search, { backgroundColor: theme.search_box, borderColor: theme.border }]}>
+      <View
+        style={[
+          styles.search,
+          { backgroundColor: theme.search_box, borderColor: theme.border },
+        ]}
+      >
         <MaterialIcons name="search" size={22} color={theme.tint} />
         <TextInput
           value={query}
@@ -280,8 +329,18 @@ export default function HomeScreen() {
 
       {/* Filters */}
       <View style={styles.filters}>
-        <FilterDropdown label="Artist" value={artist} options={artists} onChange={setArtist} />
-        <FilterDropdown label="Album" value={album} options={albums} onChange={setAlbum} />
+        <FilterDropdown
+          label="Artist"
+          value={artist}
+          options={artists}
+          onChange={setArtist}
+        />
+        <FilterDropdown
+          label="Album"
+          value={album}
+          options={albums}
+          onChange={setAlbum}
+        />
       </View>
 
       {defaults.length > 0 && (
@@ -291,7 +350,10 @@ export default function HomeScreen() {
             size={16}
             color={offline ? theme.secondary_text : theme.tint}
           />
-          <Text style={[styles.statusText, { color: theme.secondary_text }]} numberOfLines={2}>
+          <Text
+            style={[styles.statusText, { color: theme.secondary_text }]}
+            numberOfLines={2}
+          >
             {offline
               ? `Couldn't refresh (offline) · showing songs saved ${savedAt ? formatSavedAt(savedAt) : ""}`
               : filtering
@@ -316,13 +378,18 @@ export default function HomeScreen() {
               ? "Turn on your internet to download the songs. Once downloaded, they stay on your phone and work offline."
               : "Tap the button below to try again."}
           </Text>
-          <Pressable style={[styles.retryButton, { backgroundColor: theme.button }]} onPress={refresh}>
+          <Pressable
+            style={[styles.retryButton, { backgroundColor: theme.button }]}
+            onPress={refresh}
+          >
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
         </View>
       ) : loading && defaults.length === 0 ? (
         <View>
-          <Text style={[styles.skelCaption, { color: theme.secondary_text }]}>Downloading songs…</Text>
+          <Text style={[styles.skelCaption, { color: theme.secondary_text }]}>
+            Downloading songs…
+          </Text>
           <SkeletonCards theme={theme} />
         </View>
       ) : (
@@ -332,10 +399,10 @@ export default function HomeScreen() {
           scrollEventThrottle={100}
           onScroll={(e) => setShowTop(e.nativeEvent.contentOffset.y > 700)}
           keyExtractor={(item, index) => String(item.id ?? index)}
-          initialNumToRender={12}
-          maxToRenderPerBatch={12}
-          updateCellsBatchingPeriod={30}
-          windowSize={15}
+          initialNumToRender={10}
+          maxToRenderPerBatch={8}
+          updateCellsBatchingPeriod={40}
+          windowSize={7}
           removeClippedSubviews
           onScrollBeginDrag={Keyboard.dismiss}
           keyboardShouldPersistTaps="handled"
@@ -364,11 +431,20 @@ export default function HomeScreen() {
 
       {showTop && (
         <Pressable
-          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+          onPress={() =>
+            listRef.current?.scrollToOffset({ offset: 0, animated: true })
+          }
           accessibilityLabel="Back to top"
-          style={[styles.topButton, { backgroundColor: theme.card, borderColor: theme.border }]}
+          style={[
+            styles.topButton,
+            { backgroundColor: theme.card, borderColor: theme.border },
+          ]}
         >
-          <MaterialIcons name="keyboard-arrow-up" size={26} color={theme.tint} />
+          <MaterialIcons
+            name="keyboard-arrow-up"
+            size={26}
+            color={theme.tint}
+          />
         </Pressable>
       )}
     </View>
@@ -380,9 +456,17 @@ function SkeletonCards({ theme }: { theme: Theme }) {
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
-      ])
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.45,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ]),
     );
     loop.start();
     return () => loop.stop();
@@ -390,11 +474,29 @@ function SkeletonCards({ theme }: { theme: Theme }) {
   return (
     <Animated.View style={{ opacity: pulse, paddingHorizontal: 16, gap: 10 }}>
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <View key={i} style={[styles.skelCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <View style={[styles.skelAvatar, { backgroundColor: theme.border }]} />
+        <View
+          key={i}
+          style={[
+            styles.skelCard,
+            { backgroundColor: theme.card, borderColor: theme.border },
+          ]}
+        >
+          <View
+            style={[styles.skelAvatar, { backgroundColor: theme.border }]}
+          />
           <View style={{ flex: 1, gap: 9 }}>
-            <View style={[styles.skelLine, { width: "70%", backgroundColor: theme.border }]} />
-            <View style={[styles.skelLine, { width: "45%", height: 10, backgroundColor: theme.border }]} />
+            <View
+              style={[
+                styles.skelLine,
+                { width: "70%", backgroundColor: theme.border },
+              ]}
+            />
+            <View
+              style={[
+                styles.skelLine,
+                { width: "45%", height: 10, backgroundColor: theme.border },
+              ]}
+            />
           </View>
         </View>
       ))}
@@ -427,7 +529,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  filters: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 20, marginBottom: 12 },
+  filters: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 20,
+    marginBottom: 12,
+  },
   topButton: {
     position: "absolute",
     right: 16,
@@ -445,7 +553,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   skelCaption: { fontSize: 13, marginHorizontal: 22, marginBottom: 10 },
-  skelCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 18, borderWidth: 1 },
+  skelCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
   skelAvatar: { width: 52, height: 52, borderRadius: 26 },
   skelLine: { height: 14, borderRadius: 7 },
   statusRow: {

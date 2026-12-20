@@ -13,14 +13,15 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.MackSong"
+      "bundleIdentifier": "com.bcmm.christianlyrics"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#FCFCF7"
       },
-      "package": "com.anonymous.MackSong"
+      "package": "com.bcmm.christianlyrics",
+      "permissions": ["android.permission.POST_NOTIFICATIONS"]
     },
     "plugins": [
       "expo-router",
@@ -33,7 +34,8 @@
           "backgroundColor": "#FCFCF7"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

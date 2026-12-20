@@ -1,13 +1,21 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LoginForm } from "@/components/LoginForm";
 import { NoAccess } from "@/components/NoAccess";
 import { EMPTY_SONG, SongForm, type SongValues } from "@/components/SongForm";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { describeError, postJson } from "@/lib/api";
+import { describeError, postJson, postJsonProgress } from "@/lib/api";
+import type { PickedAudio } from "@/lib/audioFile";
 import { useAuth } from "@/lib/auth";
 import { refreshSongsCache } from "@/lib/songsStore";
 
@@ -25,28 +33,41 @@ export default function AdminScreen() {
     () =>
       postJson("get_latest_song_no", { token })
         .then((res) => {
-          if (res?.status === "success" && res.data !== undefined && res.data !== null) {
+          if (
+            res?.status === "success" &&
+            res.data !== undefined &&
+            res.data !== null
+          ) {
             setNextNo(String(res.data));
             setNoError("");
           } else {
             setNoError(res?.message || "Could not get the next song number.");
           }
         })
-        .catch((e) => setNoError(describeError(e, "Turn on your internet to add songs.")[1])),
-    [token]
+        .catch((e) =>
+          setNoError(
+            describeError(e, "Turn on your internet to add songs.")[1],
+          ),
+        ),
+    [token],
   );
 
   useEffect(() => {
     if (allowed) loadNextNo();
   }, [allowed, loadNextNo]);
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: theme.background }} />;
+  if (!ready)
+    return <View style={{ flex: 1, backgroundColor: theme.background }} />;
   if (!isLoggedIn) return <LoginForm />;
   if (!canEdit) return <NoAccess />;
 
-  const add = async (v: SongValues) => {
+  const add = async (
+    v: SongValues,
+    audio: PickedAudio | null,
+    onProgress: (fraction: number) => void,
+  ) => {
     try {
-      const data = await postJson("add_song", {
+      const payload = {
         token,
         name: v.name,
         song: v.song,
@@ -57,7 +78,14 @@ export default function AdminScreen() {
         album: v.album,
         language: v.language,
         video_url: v.video_url,
-      });
+        audio_url: v.audio_url.trim(),
+        ...(audio
+          ? { audio_base64: audio.base64, audio_name: audio.name }
+          : {}),
+      };
+      const data = audio
+        ? await postJsonProgress("add_song", payload, onProgress)
+        : await postJson("add_song", payload);
       if (data.status === "success") {
         await refreshSongsCache(); // so the new song shows up on Home
         setNextNo(null); // form is rebuilt with the next number
@@ -80,15 +108,23 @@ export default function AdminScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <SafeAreaView edges={["top"]} style={{ backgroundColor: theme.background }}>
+      <SafeAreaView
+        edges={["top"]}
+        style={{ backgroundColor: theme.background }}
+      >
         <View style={[styles.bar, { borderBottomColor: theme.border }]}>
           <MaterialIcons name="verified-user" size={18} color={theme.tint} />
-          <Text numberOfLines={1} style={[styles.who, { color: theme.secondary_text }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.who, { color: theme.secondary_text }]}
+          >
             Logged in as {fullName}
           </Text>
           <Pressable hitSlop={8} onPress={confirmLogout} style={styles.logout}>
             <MaterialIcons name="logout" size={18} color={theme.tint} />
-            <Text style={[styles.logoutText, { color: theme.tint }]}>Log out</Text>
+            <Text style={[styles.logoutText, { color: theme.tint }]}>
+              Log out
+            </Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -96,7 +132,9 @@ export default function AdminScreen() {
         <View style={styles.center}>
           {noError ? (
             <>
-              <Text style={[styles.errorText, { color: theme.secondary_text }]}>{noError}</Text>
+              <Text style={[styles.errorText, { color: theme.secondary_text }]}>
+                {noError}
+              </Text>
               <Pressable
                 onPress={() => {
                   setNoError("");
@@ -124,6 +162,7 @@ export default function AdminScreen() {
           initial={{ ...EMPTY_SONG, serial_no: nextNo }}
           submitLabel="Add Song"
           lockSerialNo
+          draftKey="song_draft_add"
           onSubmit={add}
         />
       )}
@@ -143,7 +182,13 @@ const styles = StyleSheet.create({
   who: { flex: 1, fontSize: 14 },
   logout: { flexDirection: "row", alignItems: "center", gap: 4 },
   logoutText: { fontSize: 14, fontWeight: "600" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 28 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 14,
+    padding: 28,
+  },
   errorText: { fontSize: 15, textAlign: "center" },
   retry: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 30 },
   retryText: { color: "#fff", fontWeight: "700", fontSize: 15 },

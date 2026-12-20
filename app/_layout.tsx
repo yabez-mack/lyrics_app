@@ -9,6 +9,7 @@ import { SnowOverlay } from "@/components/SnowOverlay";
 import { buildNavigationTheme } from "@/constants/navigationTheme";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { AuthProvider } from "@/lib/auth";
+import { useOnline } from "@/lib/network";
 
 // Keep the native splash up until the animated splash has taken over.
 SplashScreen.preventAutoHideAsync();
@@ -17,6 +18,7 @@ export default function RootLayout() {
   const theme = useAppTheme();
   const navTheme = useMemo(() => buildNavigationTheme(theme, theme.scheme), [theme]);
   const [showSplash, setShowSplash] = useState(true);
+  useOnline(true); // keeps the online / offline state fresh for the whole app
   const [loaded] = useFonts({
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });

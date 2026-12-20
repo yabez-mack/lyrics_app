@@ -1,4 +1,4 @@
-package com.anonymous.MackSong
+package com.bcmm.christianlyrics
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

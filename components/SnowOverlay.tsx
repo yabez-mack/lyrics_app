@@ -2,7 +2,7 @@ import { usePathname } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
 
-const FLAKES = 18;
+const FLAKES = 12;
 
 function Flake({ x, size, delay, duration, sway, color }: {
   x: number; size: number; delay: number; duration: number; sway: number; color: string;
@@ -26,7 +26,7 @@ function Flake({ x, size, delay, duration, sway, color }: {
         height: size,
         borderRadius: size / 2,
         backgroundColor: color,
-        opacity: fall.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 0.85, 0.85, 0] }),
+        opacity: fall.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 0.5, 0.5, 0] }),
         transform: [
           { translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, height + 40] }) },
           { translateX: fall.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, sway, 0] }) },
@@ -49,7 +49,7 @@ export function SnowOverlay({ dark }: { dark: boolean }) {
     return Array.from({ length: FLAKES }, (_, i) => ({
       id: i,
       x: Math.round(((i + spread(i, 1) * 0.8) / FLAKES) * width),
-      size: 4 + Math.round(spread(i, 2) * 5),
+      size: 3 + Math.round(spread(i, 2) * 3),
       delay: Math.round(spread(i, 3) * 7000),
       duration: 7000 + Math.round(spread(i, 4) * 6000),
       sway: (spread(i, 5) - 0.5) * 40,

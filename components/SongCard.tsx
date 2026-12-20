@@ -1,8 +1,10 @@
+import { hasAudio } from "@/lib/audio";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { memo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { useAppTheme } from "@/hooks/useAppTheme";
+import { getYoutubeId } from "@/lib/youtube";
 
 type Theme = ReturnType<typeof useAppTheme>;
 
@@ -25,6 +27,8 @@ export const SongCard = memo(function SongCard({
   onEdit: (item: any) => void;
   onDelete?: (item: any) => void;
 }) {
+  const hasVideo = !!getYoutubeId(item.video_url);
+  const hasMedia = hasVideo || hasAudio(item);
   return (
     <Pressable
       onPress={() => onOpen(item)}
@@ -43,19 +47,49 @@ export const SongCard = memo(function SongCard({
           resizeMethod="resize"
           fadeDuration={0}
           style={[styles.avatar, { borderColor: theme.tint + "55" }]}
-          source={item.image ? { uri: item.image } : require("../assets/images/user.png")}
+          source={
+            item.image
+              ? { uri: item.image }
+              : require("../assets/images/user.png")
+          }
         />
-        <View style={[styles.numberPill, { backgroundColor: theme.button, borderColor: theme.card }]}>
+        {hasMedia && (
+          <View
+            accessibilityLabel={hasVideo ? "Has video" : "Has audio"}
+            style={[
+              styles.videoBadge,
+              { backgroundColor: theme.tint, borderColor: theme.card },
+            ]}
+          >
+            <MaterialIcons
+              name={hasVideo ? "play-arrow" : "headphones"}
+              size={hasVideo ? 14 : 12}
+              color={theme.background}
+            />
+          </View>
+        )}
+        <View
+          style={[
+            styles.numberPill,
+            { backgroundColor: theme.button, borderColor: theme.card },
+          ]}
+        >
           <Text style={styles.numberText}>{item.serial_no}</Text>
         </View>
       </View>
 
       <View style={styles.cardBody}>
-        <Text numberOfLines={1} style={[styles.songTitle, { color: theme.text }]}>
+        <Text
+          numberOfLines={1}
+          style={[styles.songTitle, { color: theme.text }]}
+        >
           {item.name}
         </Text>
         {!!item.artist && (
-          <Text numberOfLines={1} style={[styles.meta, { color: theme.secondary_text }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.meta, { color: theme.secondary_text }]}
+          >
             {item.artist}
           </Text>
         )}
@@ -71,7 +105,9 @@ export const SongCard = memo(function SongCard({
           hitSlop={8}
           onPress={() => onToggleFav(item)}
           style={styles.iconButton}
-          accessibilityLabel={isFav ? "Remove from favorites" : "Add to favorites"}
+          accessibilityLabel={
+            isFav ? "Remove from favorites" : "Add to favorites"
+          }
         >
           <MaterialIcons
             name={isFav ? "favorite" : "favorite-border"}
@@ -126,6 +162,17 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: "center",
   },
+  videoBadge: {
+    position: "absolute",
+    top: -3,
+    right: -5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   numberText: { color: "#fff", fontSize: 11, fontWeight: "800" },
   cardBody: { flex: 1, gap: 3 },
   songTitle: { fontSize: 16.5, fontWeight: "700", lineHeight: 22 },
@@ -139,5 +186,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   actions: { flexDirection: "row", alignItems: "center", gap: 6 },
-  iconButton: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  iconButton: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

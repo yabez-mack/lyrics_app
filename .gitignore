@@ -36,3 +36,10 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# release signing secrets (never commit)
+keystore.properties
+*.jks
+
+# built APKs
+release/

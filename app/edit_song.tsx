@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 
 import { SongForm, type SongValues } from "@/components/SongForm";
-import { describeError, postJson } from "@/lib/api";
+import { describeError, postJson, postJsonProgress } from "@/lib/api";
+import type { PickedAudio } from "@/lib/audioFile";
 import { useAuth } from "@/lib/auth";
 import { refreshSongsCache } from "@/lib/songsStore";
 
@@ -28,12 +29,17 @@ export default function EditSong() {
     language: song.language ?? "",
     image: song.image ?? "",
     video_url: song.video_url ?? "",
+    audio_url: song.audio_url ?? "",
     song: song.song ?? "",
   };
 
-  const save = async (v: SongValues) => {
+  const save = async (
+    v: SongValues,
+    audio: PickedAudio | null,
+    onProgress: (fraction: number) => void,
+  ) => {
     try {
-      const data = await postJson("update_song", {
+      const payload = {
         token,
         id: song.id,
         name: v.name,
@@ -45,7 +51,14 @@ export default function EditSong() {
         album: v.album,
         language: v.language,
         video_url: v.video_url,
-      });
+        audio_url: v.audio_url.trim(),
+        ...(audio
+          ? { audio_base64: audio.base64, audio_name: audio.name }
+          : {}),
+      };
+      const data = audio
+        ? await postJsonProgress("update_song", payload, onProgress)
+        : await postJson("update_song", payload);
       if (data.status === "success") {
         await refreshSongsCache(); // so Home shows the updated song
         Alert.alert("Song Updated Successfully");
@@ -53,10 +66,21 @@ export default function EditSong() {
       }
       Alert.alert(data.message);
     } catch (e) {
-      Alert.alert(...describeError(e, "Turn on your internet to save changes."));
+      Alert.alert(
+        ...describeError(e, "Turn on your internet to save changes."),
+      );
     }
     return false;
   };
 
-  return <SongForm initial={initial} submitLabel="Save Changes" lockSerialNo warnOnLeave onSubmit={save} />;
+  return (
+    <SongForm
+      initial={initial}
+      submitLabel="Save Changes"
+      lockSerialNo
+      draftKey={`song_draft_edit_${song.id}`}
+      warnOnLeave
+      onSubmit={save}
+    />
+  );
 }

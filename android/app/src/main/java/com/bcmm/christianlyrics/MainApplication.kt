@@ -1,4 +1,4 @@
-package com.anonymous.MackSong
+package com.bcmm.christianlyrics
 
 import android.app.Application
 import android.content.res.Configuration
