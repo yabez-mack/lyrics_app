@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { type PickedAudio, pickMp3 } from "@/lib/audioFile";
+import { MAX_AUDIO_MB, type PickedAudio, pickMp3 } from "@/lib/audioFile";
 
 export type SongValues = {
   serial_no: string;
@@ -303,15 +303,9 @@ export function SongForm({
         { autoCapitalize: "none", keyboardType: "url" },
         "smart-display",
       )}
-      {field(
-        "audio_url",
-        "Audio URL (mp3)",
-        { autoCapitalize: "none", keyboardType: "url" },
-        "headphones",
-      )}
       <View style={styles.field}>
         <Text style={[styles.label, { color: theme.secondary_text }]}>
-          Or upload an mp3 file
+          Audio (mp3, max {MAX_AUDIO_MB} MB)
         </Text>
         <Pressable
           onPress={chooseAudio}
@@ -342,9 +336,7 @@ export function SongForm({
               {audioFile
                 ? audioFile.name
                 : values.audio_url
-                  ? decodeURIComponent(
-                      values.audio_url.split("/").pop() ?? "Current audio",
-                    )
+                  ? "Audio added · tap to replace"
                   : "Choose an mp3 file"}
             </Text>
             {!!audioFile && (

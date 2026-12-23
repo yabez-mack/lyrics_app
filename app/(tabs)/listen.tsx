@@ -476,7 +476,7 @@ export default function ListenScreen() {
                 <Text
                   style={[styles.emptyText, { color: theme.secondary_text }]}
                 >
-                  Songs appear here once they have an Audio URL.
+                  Songs appear here once they have an mp3.
                 </Text>
               )}
               {withAudio.length > 0 && !online && savedCount === 0 && (

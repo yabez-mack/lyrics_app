@@ -24,6 +24,8 @@ type Shared = {
   player: ReturnType<typeof createAudioPlayer>;
   current: NowPlaying | null;
   modeSet: boolean;
+  /** What the player actually has loaded: the web link, or the copy saved on the phone. */
+  source?: string;
   /** Songs of the list being played, for next / previous and auto-advance. */
   queue: any[];
   sub?: { remove: () => void };
@@ -100,6 +102,13 @@ async function ensureNotificationPermission() {
 /** A song can be played if the phone is online or the song is saved on the phone. */
 const isPlayable = (song: any) => isOnline() || !!localUriFor(song);
 
+/** Point the player at a link or saved file, carrying on from `position` seconds. */
+function load(source: string, position: number) {
+  shared.source = source;
+  player.replace(source);
+  if (position > 0) player.seekTo(position);
+}
+
 /** Start (or resume) a song. Loads the track first if it is not the one already loaded. */
 export async function playAudio(url: string, song: any): Promise<boolean> {
   if (!isPlayable(song)) {
@@ -109,13 +118,18 @@ export async function playAudio(url: string, song: any): Promise<boolean> {
   await ensureMode();
   await ensureNotificationPermission();
   // A different song (even if it shares the same audio file, as the test clip does) restarts the player.
-  if (!shared.current || shared.current.url !== url || songId(shared.current.song) !== songId(song)) {
+  const isNewSong =
+    !shared.current || shared.current.url !== url || songId(shared.current.song) !== songId(song);
+  // The same song also reloads if it is paused and there is now a better place to read it from,
+  // e.g. it was streamed first and saved afterwards: the old web link cannot play offline.
+  const source = localUriFor(song) ?? url;
+  if (isNewSong || (!player.playing && shared.source !== source)) {
     shared.current = { url, song };
-    player.replace(localUriFor(song) ?? url); // plays the saved copy when there is one. Same player, so the old song stops before the new one starts
+    load(source, isNewSong ? 0 : player.currentTime); // same player, so the old song stops before the new one starts
     emit();
   }
   // Lock-screen / notification controls also keep Android playing in the background.
-  player.setActiveForLockScreen(true, lockScreenInfo(shared.current.song), {
+  player.setActiveForLockScreen(true, lockScreenInfo(shared.current!.song), {
     showPreviousTrack: true,
     showNextTrack: true,
     showSeekBackward: false,
@@ -142,6 +156,7 @@ export function stopAudio() {
     player.replace(null as any);
   } catch {}
   shared.current = null;
+  shared.source = undefined;
   emit();
 }
 
@@ -186,11 +201,14 @@ shared.remoteSub = (player as any).addListener("remoteSkip", (e: any) => {
   step(e?.direction === -1 ? -1 : 1);
 });
 
-// If the connection drops while a song is streaming, stop the endless "loading" and wait.
-// (Songs saved on the phone keep playing, since they do not need the internet.)
+// If the connection drops while a song is streaming, switch to the saved copy if there is one,
+// otherwise pause instead of "loading" forever. (Songs already playing from the phone are unaffected.)
 shared.offSub?.();
 shared.offSub = subscribeOnline(() => {
-  if (!isOnline() && shared.current && !localUriFor(shared.current.song)) {
-    pauseAudio();
-  }
+  if (isOnline() || !shared.current || !/^https?:/i.test(shared.source ?? "")) return;
+  const local = localUriFor(shared.current.song);
+  if (!local) return pauseAudio();
+  const wasPlaying = player.playing;
+  load(local, player.currentTime);
+  if (wasPlaying) player.play();
 });

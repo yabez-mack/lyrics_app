@@ -78,10 +78,8 @@ export default function AdminScreen() {
         album: v.album,
         language: v.language,
         video_url: v.video_url,
-        audio_url: v.audio_url.trim(),
-        ...(audio
-          ? { audio_base64: audio.base64, audio_name: audio.name }
-          : {}),
+        // A picked mp3 is sent in audio_url as base64; otherwise the typed link.
+        audio_url: audio ? audio.base64 : v.audio_url.trim(),
       };
       const data = audio
         ? await postJsonProgress("add_song", payload, onProgress)

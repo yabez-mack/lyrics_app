@@ -245,7 +245,12 @@ export default function SingleSong() {
     }
   };
 
-  const bg = stage ? "#000000" : theme.safe_area;
+  // Stage mode: pure black in dark mode, the theme's own light background in light mode (so the dark text stays readable).
+  const bg = stage
+    ? theme.scheme === "dark"
+      ? "#000000"
+      : theme.background
+    : theme.safe_area;
   const fg = theme.text;
   const accent = theme.tint;
   const lyricSize = stage ? Math.round(fontSize * 1.2) : fontSize;
