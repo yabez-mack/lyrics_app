@@ -13,7 +13,6 @@ import {
   type ComponentRef,
 } from "react";
 import {
-  Alert,
   Animated,
   BackHandler,
   type GestureResponderEvent,
@@ -27,6 +26,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert } from "@/lib/alert";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { CARD_WIDTH, ShareCard } from "@/components/ShareCard";
 import { resolveAudio } from "@/lib/audio";
@@ -412,7 +412,6 @@ export default function SingleSong() {
               key={`${song.serial_no}-${song.audio.url}`}
               url={song.audio.url}
               theme={theme}
-              image={song.image}
               song={song.raw}
             />
           </View>

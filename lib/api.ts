@@ -72,9 +72,21 @@ export function postJsonProgress(
 
 export const OFFLINE_TITLE = "No internet connection";
 
+// Signs that a message is program output (a server traceback, a library error) and not a sentence for people.
+const TECHNICAL =
+  /traceback|exception|error:|no module named|call to function|rejected|object has no|nonetype|undefined|\bnull\b|json|unexpected|errno|duplicate entry|\w\.\w+\.\w|[a-z]_[a-z]|[{}<>\[\]]|^\(\d|^'|[\s(]'[^']+'/i;
+
+/** The message itself if a person can read it, otherwise `fallback`. The raw text goes to the log. */
+export function plainMessage(message: unknown, fallback: string): string {
+  const text = String(message ?? "").trim();
+  if (text && text.length <= 160 && !TECHNICAL.test(text)) return text;
+  if (text) console.warn("[hidden-error]", text);
+  return fallback;
+}
+
 /**
  * Turns a failed request into an alert title and message. Only real connection
- * problems say "No internet"; anything else shows what actually went wrong.
+ * problems say "No internet"; anything else shows what went wrong, if it can be said plainly.
  */
 export function describeError(
   error: unknown,
@@ -97,5 +109,5 @@ export function describeError(
   if (/network request failed|failed to fetch|network error/i.test(text)) {
     return [OFFLINE_TITLE, offlineHint];
   }
-  return ["Something went wrong", text];
+  return ["Something went wrong", plainMessage((error as any)?.message, "Please try again in a little while.")];
 }

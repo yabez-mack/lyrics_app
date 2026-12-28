@@ -4,7 +4,6 @@ import { useFocusEffect } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Image,
   Pressable,
@@ -23,8 +22,12 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { songImage } from "@/lib/image";
+import { Alert } from "@/lib/alert";
 import { EqualizerBars } from "@/components/EqualizerBars";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { usePullSongs } from "@/hooks/usePullSongs";
+import { plainMessage } from "@/lib/api";
 import { resolveAudio } from "@/lib/audio";
 import {
   getPlayer,
@@ -57,8 +60,7 @@ function fmt(sec: number) {
     .padStart(2, "0")}`;
 }
 
-const img = (song: any) =>
-  song?.image ? { uri: song.image } : require("../../assets/images/user.png");
+const img = songImage;
 
 // "Listen" tab: a full player on top and every song that has audio below it.
 export default function ListenScreen() {
@@ -75,6 +77,7 @@ export default function ListenScreen() {
   const [focused, setFocused] = useState(true);
   const online = useOnline(focused);
   const progress = useDownloadProgress();
+  const { refreshControl, refreshButton } = usePullSongs(setSongs);
 
   // Reads the songs saved on the phone each time the tab is shown (no network call).
   useFocusEffect(
@@ -178,7 +181,7 @@ export default function ListenScreen() {
     } catch (e: any) {
       Alert.alert(
         "Could not save song",
-        String(e?.message ?? "Check your internet and try again."),
+        plainMessage(e?.message, "Check your internet and try again."),
       );
     }
   }, []);
@@ -378,26 +381,29 @@ export default function ListenScreen() {
             </Text>
           </View>
         )}
-        <View
-          style={[
-            styles.search,
-            { backgroundColor: theme.search_box, borderColor: theme.border },
-          ]}
-        >
-          <MaterialIcons name="search" size={20} color={theme.tint} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search songs with audio"
-            placeholderTextColor={theme.secondary_text}
-            style={[styles.searchInput, { color: theme.text }]}
-            autoCorrect={false}
-          />
-          {!!query && (
-            <Pressable onPress={() => setQuery("")} hitSlop={8}>
-              <MaterialIcons name="close" size={18} color={theme.icon} />
-            </Pressable>
-          )}
+        <View style={styles.searchRow}>
+          <View
+            style={[
+              styles.search,
+              { backgroundColor: theme.search_box, borderColor: theme.border },
+            ]}
+          >
+            <MaterialIcons name="search" size={20} color={theme.tint} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search songs with audio"
+              placeholderTextColor={theme.secondary_text}
+              style={[styles.searchInput, { color: theme.text }]}
+              autoCorrect={false}
+            />
+            {!!query && (
+              <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                <MaterialIcons name="close" size={18} color={theme.icon} />
+              </Pressable>
+            )}
+          </View>
+          {refreshButton}
         </View>
         <View style={styles.listLabelRow}>
           <Text
@@ -453,6 +459,7 @@ export default function ListenScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
         windowSize={7}
@@ -687,8 +694,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 44,
-    marginTop: 12,
+    flex: 1,
   },
+  searchRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
   listLabel: {
     fontSize: 12,

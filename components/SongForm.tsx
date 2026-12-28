@@ -4,7 +4,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/lib/alert";
+import { plainMessage } from "@/lib/api";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { MAX_AUDIO_MB, type PickedAudio, pickMp3 } from "@/lib/audioFile";
 
@@ -152,7 +153,7 @@ export function SongForm({
       const file = await pickMp3();
       if (file) setAudioFile(file);
     } catch (e) {
-      Alert.alert("Could not use that file", String((e as any)?.message ?? e));
+      Alert.alert("Could not use that file", plainMessage((e as any)?.message, "Please choose a different mp3 file."));
     } finally {
       setPicking(false);
     }

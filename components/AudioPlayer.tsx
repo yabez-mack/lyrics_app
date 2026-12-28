@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { songImage } from "@/lib/image";
 import type { useAppTheme } from "@/hooks/useAppTheme";
 import { getPlayer, pauseAudio, playAudio, useNowPlaying, useSharedStatus } from "@/lib/audioStore";
 import { useOnline } from "@/lib/network";
@@ -25,7 +26,7 @@ function fmt(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function AudioPlayer({ url, theme, image, song }: { url: string; theme: Theme; image?: string; song: any }) {
+export function AudioPlayer({ url, theme, song }: { url: string; theme: Theme; song: any }) {
   const player = getPlayer();
   const shared = useSharedStatus();
   const online = useOnline(false);
@@ -81,7 +82,7 @@ export function AudioPlayer({ url, theme, image, song }: { url: string; theme: T
         <Pressable onPress={toggle} disabled={!status.isLoaded} accessibilityLabel={status.playing ? "Pause" : "Play"}>
           <Animated.View style={[styles.disc, { borderColor: theme.tint + "66" }, spin]}>
             <Image
-              source={image ? { uri: image } : require("../assets/images/user.png")}
+              source={songImage(song)}
               style={StyleSheet.absoluteFill}
               resizeMode="cover"
             />

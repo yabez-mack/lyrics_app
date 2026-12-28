@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { Separator, SongCard } from "@/components/SongCard";
 import { ThemePicker } from "@/components/ThemePicker";
 import { useAppTheme } from "@/hooks/useAppTheme";
@@ -133,6 +134,8 @@ export default function LibraryScreen() {
         keyExtractor={(item, index) => String(item.id ?? index)}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
+        ListFooterComponent={<PrivacyLink />}
+        ListFooterComponentStyle={styles.footer}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           loaded ? (
@@ -188,6 +191,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   segmentText: { fontSize: 14, fontWeight: "700" },
+  footer: { marginTop: "auto" },
   listContent: { paddingHorizontal: 16, paddingBottom: 20, flexGrow: 1 },
   empty: { alignItems: "center", justifyContent: "center", paddingTop: 70, paddingHorizontal: 30, gap: 10 },
   emptyTitle: { fontSize: 18, fontWeight: "700", marginTop: 4 },

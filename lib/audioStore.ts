@@ -1,8 +1,9 @@
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayerStatus } from "expo-audio";
 import { useSyncExternalStore } from "react";
-import { Alert, PermissionsAndroid, Platform } from "react-native";
+import { PermissionsAndroid, Platform } from "react-native";
 
-import { resolveAudio } from "@/lib/audio";
+import { Alert } from "@/lib/alert";
+import { resolveAudio, resolveMedia } from "@/lib/audio";
 import { localUriFor } from "@/lib/downloads";
 import { isOnline, subscribeOnline } from "@/lib/network";
 import { songId } from "@/lib/prefs";
@@ -26,6 +27,8 @@ type Shared = {
   modeSet: boolean;
   /** What the player actually has loaded: the web link, or the copy saved on the phone. */
   source?: string;
+  /** The loaded track hit a playback error. The player stays stopped until it is loaded again. */
+  failed?: boolean;
   /** Songs of the list being played, for next / previous and auto-advance. */
   queue: any[];
   sub?: { remove: () => void };
@@ -71,7 +74,7 @@ function lockScreenInfo(song: any) {
     title: String(song?.name ?? "").trim() || "Christian Lyrics",
     artist: String(song?.artist ?? "").trim() || "Christian Lyrics",
     albumTitle: String(song?.album ?? "").trim() || undefined,
-    artworkUrl: /^https?:\/\//i.test(String(song?.image ?? "")) ? String(song.image).split("#")[0] : undefined,
+    artworkUrl: resolveMedia(song?.image).split("#")[0] || undefined,
   };
 }
 
@@ -105,6 +108,7 @@ const isPlayable = (song: any) => isOnline() || !!localUriFor(song);
 /** Point the player at a link or saved file, carrying on from `position` seconds. */
 function load(source: string, position: number) {
   shared.source = source;
+  shared.failed = false;
   player.replace(source);
   if (position > 0) player.seekTo(position);
 }
@@ -120,10 +124,11 @@ export async function playAudio(url: string, song: any): Promise<boolean> {
   // A different song (even if it shares the same audio file, as the test clip does) restarts the player.
   const isNewSong =
     !shared.current || shared.current.url !== url || songId(shared.current.song) !== songId(song);
-  // The same song also reloads if it is paused and there is now a better place to read it from,
-  // e.g. it was streamed first and saved afterwards: the old web link cannot play offline.
+  // The same song also reloads if it failed (play() alone does not retry), or if it is paused and
+  // there is now a better place to read it from, e.g. it was streamed first and saved afterwards:
+  // the old web link cannot play offline.
   const source = localUriFor(song) ?? url;
-  if (isNewSong || (!player.playing && shared.source !== source)) {
+  if (isNewSong || shared.failed || (!player.playing && shared.source !== source)) {
     shared.current = { url, song };
     load(source, isNewSong ? 0 : player.currentTime); // same player, so the old song stops before the new one starts
     emit();
@@ -184,9 +189,10 @@ function step(delta: 1 | -1): boolean {
 export const playNext = () => step(1);
 export const playPrevious = () => step(-1);
 
-// When a song ends, go on to the next one in the list. (Re-attached on reload so there is only one listener.)
+// Remember a failed load, and when a song ends go on to the next one in the list. (Re-attached on reload so there is only one listener.)
 shared.sub?.remove();
 shared.sub = player.addListener("playbackStatusUpdate", (st: any) => {
+  if (st?.error) shared.failed = true;
   if (st?.didJustFinish && !step(1)) {
     // Nothing left to play: hide the notification / lock-screen card.
     try {

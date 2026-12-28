@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { postJson } from "@/lib/api";
+import { plainMessage, postJson } from "@/lib/api";
 
 const SESSION_KEY = "auth_session_v1";
 
@@ -116,7 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
         });
         if (res?.status !== "success" || !res.token) {
-          return res?.message || "Login failed. Check your username and password.";
+          return plainMessage(
+            res?.message,
+            res?.message ? "Couldn't log in right now. Please try again later." : "Login failed. Check your username and password.",
+          );
         }
         let next: Session = {
           token: String(res.token),

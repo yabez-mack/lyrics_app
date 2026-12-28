@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
 
+import { Alert } from "@/lib/alert";
 import { SongForm, type SongValues } from "@/components/SongForm";
-import { describeError, postJson, postJsonProgress } from "@/lib/api";
+import { describeError, plainMessage, postJson, postJsonProgress } from "@/lib/api";
 import type { PickedAudio } from "@/lib/audioFile";
 import { useAuth } from "@/lib/auth";
 import { refreshSongsCache } from "@/lib/songsStore";
@@ -62,7 +62,7 @@ export default function EditSong() {
         Alert.alert("Song Updated Successfully");
         return true;
       }
-      Alert.alert(data.message);
+      Alert.alert(plainMessage(data.message, "Couldn't save the song. Please try again."));
     } catch (e) {
       Alert.alert(
         ...describeError(e, "Turn on your internet to save changes."),

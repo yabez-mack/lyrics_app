@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { songImage } from "@/lib/image";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useOnline } from "@/lib/network";
 import { pauseAudio, playAudio, stopAudio, useNowPlaying, useSharedStatus } from "@/lib/audioStore";
@@ -56,7 +57,7 @@ export function MiniPlayer() {
       <View style={styles.row}>
         <Pressable onPress={openSong} style={styles.info} accessibilityLabel="Open song">
           <Animated.Image
-            source={song.image ? { uri: song.image } : require("../assets/images/user.png")}
+            source={songImage(song)}
             style={[styles.art, { borderColor: theme.tint + "55" }, spin]}
           />
           <View style={{ flex: 1 }}>

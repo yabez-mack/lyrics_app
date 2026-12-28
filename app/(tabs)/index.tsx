@@ -11,7 +11,6 @@ import {
 } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   FlatList,
   Image,
@@ -25,11 +24,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/lib/alert";
 import { FilterDropdown } from "@/components/FilterDropdown";
 import { SantaHat } from "@/components/SantaHat";
 import { Separator, SongCard } from "@/components/SongCard";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { describeError, postJson } from "@/lib/api";
+import { describeError, plainMessage, postJson } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { songId, useFavorites } from "@/lib/prefs";
 import { setSongQueue } from "@/lib/songNav";
@@ -161,7 +161,7 @@ export default function HomeScreen() {
                     sync(true);
                     Alert.alert("Deleted Successfully");
                   } else {
-                    Alert.alert(data.message);
+                    Alert.alert(plainMessage(data.message, "Couldn't delete the song. Please try again."));
                   }
                 })
                 .catch((e) =>

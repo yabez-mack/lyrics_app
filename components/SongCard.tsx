@@ -5,6 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { useAppTheme } from "@/hooks/useAppTheme";
 import { getYoutubeId } from "@/lib/youtube";
+import { songImage } from "@/lib/image";
 
 type Theme = ReturnType<typeof useAppTheme>;
 
@@ -47,11 +48,7 @@ export const SongCard = memo(function SongCard({
           resizeMethod="resize"
           fadeDuration={0}
           style={[styles.avatar, { borderColor: theme.tint + "55" }]}
-          source={
-            item.image
-              ? { uri: item.image }
-              : require("../assets/images/user.png")
-          }
+          source={songImage(item)}
         />
         {hasMedia && (
           <View

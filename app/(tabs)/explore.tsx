@@ -2,7 +2,6 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -10,11 +9,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Alert } from "@/lib/alert";
 import { LoginForm } from "@/components/LoginForm";
 import { NoAccess } from "@/components/NoAccess";
 import { EMPTY_SONG, SongForm, type SongValues } from "@/components/SongForm";
 import { useAppTheme } from "@/hooks/useAppTheme";
-import { describeError, postJson, postJsonProgress } from "@/lib/api";
+import { describeError, plainMessage, postJson, postJsonProgress } from "@/lib/api";
 import type { PickedAudio } from "@/lib/audioFile";
 import { useAuth } from "@/lib/auth";
 import { refreshSongsCache } from "@/lib/songsStore";
@@ -41,7 +41,7 @@ export default function AdminScreen() {
             setNextNo(String(res.data));
             setNoError("");
           } else {
-            setNoError(res?.message || "Could not get the next song number.");
+            setNoError(plainMessage(res?.message, "Could not get the next song number."));
           }
         })
         .catch((e) =>
@@ -91,7 +91,7 @@ export default function AdminScreen() {
         Alert.alert("Song Added Successfully");
         return true;
       }
-      Alert.alert(data.message);
+      Alert.alert(plainMessage(data.message, "Couldn't add the song. Please try again."));
     } catch (e) {
       Alert.alert(...describeError(e, "Turn on your internet to add songs."));
     }

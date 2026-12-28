@@ -16,8 +16,10 @@ import YoutubeIframe, {
   type YoutubeIframeRef,
 } from "react-native-youtube-iframe";
 
+import { songImage } from "@/lib/image";
 import { EqualizerBars } from "@/components/EqualizerBars";
 import { useAppTheme } from "@/hooks/useAppTheme";
+import { usePullSongs } from "@/hooks/usePullSongs";
 import { pauseAudio } from "@/lib/audioStore";
 import { useOnline } from "@/lib/network";
 import { songId } from "@/lib/prefs";
@@ -29,8 +31,7 @@ type Theme = ReturnType<typeof useAppTheme>;
 // Loaded first so that the real video can be loaded (and autoplayed) when you press play.
 const PLACEHOLDER_VIDEO = "M7lc1UVf-VE";
 
-const img = (song: any) =>
-  song?.image ? { uri: song.image } : require("../../assets/images/user.png");
+const img = songImage;
 
 // "Watch" tab: YouTube player on top and every song that has a video below it.
 // YouTube only allows its own visible player, so this plays while the app is open (no lock-screen controls).
@@ -40,6 +41,7 @@ export default function WatchScreen() {
   const { width } = useWindowDimensions();
   const [songs, setSongs] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const { refreshControl, refreshButton } = usePullSongs(setSongs);
   const [query, setQuery] = useState("");
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [play, setPlay] = useState(false);
@@ -385,26 +387,29 @@ export default function WatchScreen() {
 
   const searchBar = (
     <View style={[styles.pinned, { backgroundColor: theme.safe_area }]}>
-      <View
-        style={[
-          styles.search,
-          { backgroundColor: theme.search_box, borderColor: theme.border },
-        ]}
-      >
-        <MaterialIcons name="search" size={22} color={theme.tint} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search video"
-          placeholderTextColor={theme.secondary_text}
-          style={[styles.searchInput, { color: theme.text }]}
-          returnKeyType="search"
-        />
-        {!!query && (
-          <Pressable onPress={() => setQuery("")} hitSlop={8}>
-            <MaterialIcons name="close" size={20} color={theme.icon} />
-          </Pressable>
-        )}
+      <View style={styles.searchRow}>
+        <View
+          style={[
+            styles.search,
+            { backgroundColor: theme.search_box, borderColor: theme.border },
+          ]}
+        >
+          <MaterialIcons name="search" size={22} color={theme.tint} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search video"
+            placeholderTextColor={theme.secondary_text}
+            style={[styles.searchInput, { color: theme.text }]}
+            returnKeyType="search"
+          />
+          {!!query && (
+            <Pressable onPress={() => setQuery("")} hitSlop={8}>
+              <MaterialIcons name="close" size={20} color={theme.icon} />
+            </Pressable>
+          )}
+        </View>
+        {refreshButton}
       </View>
       <Text style={[styles.listLabel, { color: theme.secondary_text }]}>
         {list.length} {list.length === 1 ? "video" : "videos"}
@@ -443,6 +448,7 @@ export default function WatchScreen() {
         ItemSeparatorComponent={ListGap}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
         initialNumToRender={10}
         maxToRenderPerBatch={8}
         windowSize={7}
@@ -612,7 +618,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 14,
     height: 42,
+    flex: 1,
   },
+  searchRow: { flexDirection: "row", gap: 8 },
   pinned: { paddingHorizontal: 16, paddingTop: 10 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
   listLabel: {

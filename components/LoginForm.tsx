@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PrivacyLink } from "@/components/PrivacyLink";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useAuth } from "@/lib/auth";
 
@@ -112,6 +113,7 @@ export function LoginForm() {
               <Text style={styles.buttonText}>Log in</Text>
             )}
           </Pressable>
+          <PrivacyLink />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
